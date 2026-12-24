@@ -4,6 +4,7 @@ node_modules/
 
 # Electron / TypeScript build output
 desktop-electron/dist/
+desktop-electron/dist-test/
 desktop-electron/out/
 desktop-electron/release/
 *.tsbuildinfo
