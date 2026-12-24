@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "rootDir": ".",
+    "outDir": "dist-test",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true
+  },
+  "include": [
+    "src/main/**/*.ts",
+    "src/shared/**/*.ts",
+    "test/**/*.ts"
+  ],
+  "exclude": [
+    "src/main/index.ts",
+    "src/main/preload.ts",
+    "src/renderer/**/*",
+    "node_modules",
+    "dist",
+    "dist-test"
+  ]
+}

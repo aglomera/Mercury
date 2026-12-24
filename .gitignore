@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Electron / TypeScript build output
+desktop-electron/dist/
+desktop-electron/out/
+desktop-electron/release/
+*.tsbuildinfo
+
+# Logs & local runtime config (contains API keys & pairing token!)
+*.log
+npm-debug.log*
+.mercury/
+config.local.json
+.env
+.env.*
+
+# Android / Gradle
+android-kotlin/.gradle/
+android-kotlin/build/
+android-kotlin/app/build/
+android-kotlin/local.properties
+android-kotlin/*.iml
+android-kotlin/.idea/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

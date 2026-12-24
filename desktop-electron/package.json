@@ -1,0 +1,29 @@
+{
+  "name": "mercury-desktop",
+  "version": "0.1.0",
+  "description": "Mercury Desktop Host (Electron + TypeScript) — Controle remoto Linux (Debian), agente IA com failover de LLMs, permissões e Wake-on-LAN.",
+  "main": "dist/main/index.js",
+  "license": "MIT",
+  "scripts": {
+    "build:main": "tsc -p tsconfig.json",
+    "build:renderer": "tsc -p tsconfig.renderer.json && node -e \"const fs=require('fs');fs.mkdirSync('dist/renderer',{recursive:true});fs.copyFileSync('src/renderer/index.html','dist/renderer/index.html');fs.copyFileSync('src/renderer/styles.css','dist/renderer/styles.css');\"",
+    "build": "npm run build:main && npm run build:renderer",
+    "build:test": "tsc -p tsconfig.test.json",
+    "test": "npm run build:main && npm run build:test && node --test dist-test/test/*.test.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.renderer.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "start": "npm run build && electron .",
+    "dev:headless": "npm run build && node dist/main/headless.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/ws": "^8.5.13",
+    "electron": "^33.2.1",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

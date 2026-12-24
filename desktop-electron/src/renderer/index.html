@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mercury Desktop Host</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">M</div>
+          <div>
+            <div class="brand-name">Mercury</div>
+            <div class="brand-sub">Debian Host v0.1</div>
+          </div>
+        </div>
+
+        <nav class="nav">
+          <button class="nav-btn active" data-tab="overview">Visão Geral</button>
+          <button class="nav-btn" data-tab="agent">Agente &amp; Permissões</button>
+          <button class="nav-btn" data-tab="llms">LLMs (Failover)</button>
+          <button class="nav-btn" data-tab="network">Rede, WoL &amp; Túnel</button>
+          <button class="nav-btn" data-tab="logs">Logs</button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div id="status-pill" class="pill pill-ok">Servidor ativo</div>
+          <button id="btn-emergency-stop" class="btn btn-danger btn-full" disabled>Parar agente</button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <!-- OVERVIEW -->
+        <section id="tab-overview" class="tab active">
+          <header class="page-head">
+            <div>
+              <h1>Visão Geral</h1>
+              <p class="muted">Gerencie o acesso remoto, pareamento Android e diagnósticos do Debian.</p>
+            </div>
+            <button id="btn-refresh" class="btn btn-ghost">Atualizar</button>
+          </header>
+
+          <div class="grid-3">
+            <div class="card">
+              <div class="kpi-label">Servidor WebSocket</div>
+              <div id="kpi-endpoint" class="kpi-value">—</div>
+              <div id="kpi-clients" class="muted small">0 clientes conectados</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Wake-on-LAN (MAC)</div>
+              <div id="kpi-mac" class="kpi-value mono">—</div>
+              <div id="kpi-broadcast" class="muted small">Broadcast —</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Modo padrão da IA</div>
+              <div id="kpi-mode" class="kpi-value">—</div>
+              <div id="kpi-llm-active" class="muted small">0 APIs prontas</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Pareamento rápido (Android Mercury)</h2>
+              <div class="row">
+                <button id="btn-copy-pairing" class="btn btn-primary">Copiar JSON</button>
+                <button id="btn-regen-token" class="btn btn-ghost">Gerar novo token</button>
+              </div>
+            </div>
+            <pre id="pairing-json" class="code-box"></pre>
+          </div>
+
+          <div class="card">
+            <h2>Diagnóstico Linux / Debian</h2>
+            <div id="cap-badges" class="badges"></div>
+            <ul id="cap-warnings" class="warn-list"></ul>
+          </div>
+        </section>
+
+        <!-- AGENT & PERMISSIONS -->
+        <section id="tab-agent" class="tab">
+          <header class="page-head">
+            <div>
+              <h1>Agente IA &amp; Permissões</h1>
+              <p class="muted">Execute tarefas no computador com aprovação manual ou liberdade total.</p>
+            </div>
+            <div class="row">
+              <span id="agent-status-badge" class="pill">Ocioso</span>
+              <button id="btn-toggle-live-mode" class="btn btn-ghost" disabled>Alternar autonomia</button>
+            </div>
+          </header>
+
+          <div id="pending-permissions" class="stack"></div>
+
+          <div class="card">
+            <form id="agent-form" class="stack">
+              <textarea
+                id="agent-prompt"
+                rows="3"
+                placeholder="Ex.: Abra o terminal, verifique espaço em disco e liste os maiores arquivos em ~/Downloads."
+              ></textarea>
+              <div class="row between wrap">
+                <div class="row">
+                  <label class="radio-pill">
+                    <input type="radio" name="taskMode" value="always_ask" checked />
+                    <span>Sempre pedir permissão</span>
+                  </label>
+                  <label class="radio-pill">
+                    <input type="radio" name="taskMode" value="full_autonomy" />
+                    <span>Liberdade total nesta tarefa</span>
+                  </label>
+                  <label class="check-inline">
+                    <input type="checkbox" id="agent-include-shot" />
+                    <span>Anexar tela atual</span>
+                  </label>
+                </div>
+                <button type="submit" class="btn btn-primary">Executar tarefa</button>
+              </div>
+            </form>
+          </div>
+
+          <div id="failover-banner" class="banner hidden"></div>
+
+          <div class="card">
+            <h2>Linha do tempo da tarefa</h2>
+            <div id="agent-steps" class="timeline">
+              <div class="muted small">Nenhuma tarefa iniciada ainda.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- LLMS -->
+        <section id="tab-llms" class="tab">
+          <header class="page-head">
+            <div>
+              <h1>Lista de LLMs (Failover Automático)</h1>
+              <p class="muted">Quando uma API atinge limite/cota/erro, a próxima da ordem assume exatamente de onde parou.</p>
+            </div>
+            <button id="btn-clear-cooldowns" class="btn btn-ghost">Limpar cooldowns</button>
+          </header>
+
+          <div class="card">
+            <h2>Fila de prioridade</h2>
+            <div id="llm-list" class="stack"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2 id="llm-form-title">Adicionar API de LLM</h2>
+              <div class="row wrap" id="preset-buttons"></div>
+            </div>
+            <form id="llm-form" class="form-grid">
+              <input type="hidden" id="llm-id" />
+              <input type="hidden" id="llm-preset" value="custom" />
+
+              <label>
+                Nome
+                <input type="text" id="llm-name" required placeholder="Ex.: OpenRouter Claude" />
+              </label>
+
+              <label>
+                Protocolo
+                <select id="llm-kind">
+                  <option value="openai-compatible">Compatível com OpenAI (Chat Completions)</option>
+                  <option value="gemini">Google Gemini (API Nativa)</option>
+                </select>
+              </label>
+
+              <label class="span-2">
+                Endereço base da API (Base URL)
+                <input type="url" id="llm-base-url" required placeholder="https://openrouter.ai/api/v1" />
+              </label>
+
+              <label>
+                Modelo
+                <input type="text" id="llm-model" list="model-suggestions" required placeholder="google/gemini-2.5-flash" />
+                <datalist id="model-suggestions"></datalist>
+              </label>
+
+              <label>
+                API Key <span class="muted small">(deixe vazio ao editar para manter)</span>
+                <input type="password" id="llm-api-key" placeholder="Cole sua chave (opcional para Ollama local)" />
+              </label>
+
+              <label>
+                Timeout (ms)
+                <input type="number" id="llm-timeout" min="5000" step="1000" value="60000" />
+              </label>
+
+              <label>
+                Max tokens
+                <input type="number" id="llm-max-tokens" min="256" step="256" value="4096" />
+              </label>
+
+              <label class="span-2">
+                Headers extras (JSON opcional)
+                <textarea id="llm-headers" rows="2" placeholder='{"HTTP-Referer": "https://..."}'></textarea>
+              </label>
+
+              <div class="span-2 row between">
+                <label class="check-inline">
+                  <input type="checkbox" id="llm-enabled" checked />
+                  <span>Habilitado na fila de failover</span>
+                </label>
+                <div class="row">
+                  <button type="button" id="btn-llm-cancel" class="btn btn-ghost">Limpar</button>
+                  <button type="submit" class="btn btn-primary">Salvar provedor</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- NETWORK & SETTINGS -->
+        <section id="tab-network" class="tab">
+          <header class="page-head">
+            <div>
+              <h1>Rede, Wake-on-LAN &amp; Tunelamento</h1>
+              <p class="muted">Configurações prontas para LAN hoje e Tailscale/WireGuard/Cloudflare Tunnel depois.</p>
+            </div>
+          </header>
+
+          <div class="card">
+            <form id="settings-form" class="form-grid">
+              <label>
+                Nome do computador
+                <input type="text" id="cfg-device-name" required />
+              </label>
+              <label>
+                Endereço de bind (use 127.0.0.1 para Cloudflare Tunnel)
+                <input type="text" id="cfg-bind-host" required />
+              </label>
+              <label>
+                Porta HTTP/WebSocket
+                <input type="number" id="cfg-port" min="1" max="65535" required />
+              </label>
+              <label>
+                Porta Wake-on-LAN (UDP)
+                <input type="number" id="cfg-wol-port" min="1" max="65535" required />
+              </label>
+              <label>
+                Modo padrão do agente
+                <select id="cfg-default-mode">
+                  <option value="always_ask">Sempre pedir permissão</option>
+                  <option value="full_autonomy">Liberdade total</option>
+                </select>
+              </label>
+              <label>
+                Máximo de passos por tarefa
+                <input type="number" id="cfg-max-steps" min="1" max="100" required />
+              </label>
+              <label class="check-inline span-2">
+                <input type="checkbox" id="cfg-ask-readonly" />
+                <span>Pedir permissão também para ações somente leitura (screenshot, listar janelas, ler arquivos)</span>
+              </label>
+              <div class="span-2 row between">
+                <span id="cfg-path" class="muted small mono"></span>
+                <button type="submit" class="btn btn-primary">Salvar configurações</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>Interfaces de rede detectadas</h2>
+            <div id="net-list" class="stack"></div>
+          </div>
+        </section>
+
+        <!-- LOGS -->
+        <section id="tab-logs" class="tab">
+          <header class="page-head">
+            <div>
+              <h1>Logs do Host</h1>
+              <p class="muted">Eventos recentes de conexão, permissões, LLMs e sistema.</p>
+            </div>
+          </header>
+          <div class="card">
+            <pre id="logs-box" class="code-box tall"></pre>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
